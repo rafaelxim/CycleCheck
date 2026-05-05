@@ -11,12 +11,19 @@
       <section class="panel" aria-labelledby="upload-title">
         <h1 id="upload-title">Upload</h1>
         <p>Choose a cyclist image to analyze.</p>
-        <input type="file" accept="image/*" aria-label="Upload cyclist image" />
+        <p id="model-status" class="status" role="status" aria-live="polite"></p>
+        <input
+          id="cyclist-upload"
+          type="file"
+          accept="image/*"
+          aria-label="Upload cyclist image"
+        />
+        <p id="upload-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="panel" aria-labelledby="preview-title">
         <h2 id="preview-title">Preview</h2>
-        <div class="placeholder" aria-live="polite">Image preview will appear here.</div>
+        <div id="preview-area" class="placeholder" aria-live="polite">Image preview will appear here.</div>
       </section>
 
       <section class="panel" aria-labelledby="results-title">
