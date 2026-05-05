@@ -1,6 +1,6 @@
 import { evaluateCyclistPosture } from "./lib/angle-scoring.js";
 
-document.title = "Bike Posture";
+document.title = "Postura da Bike";
 
 const uploadInput = document.querySelector("#cyclist-upload");
 const uploadStatus = document.querySelector("#upload-status");
@@ -16,8 +16,8 @@ const poseWorker = new Worker(new URL("./workers/pose.worker.js", import.meta.ur
   type: "module",
 });
 
-setModelStatus("Loading pose worker...", "neutral");
-showLoadingModal("Loading pose worker...");
+setModelStatus("Carregando modelo.", "neutral");
+showLoadingModal("Carregando modelo.");
 
 const state = {
   selectedFile: null,
@@ -34,12 +34,9 @@ const state = {
 };
 
 const STATUS_COLORS = {
-  ideal: "#1d6b3a",
-  acceptable: "#8a5b14",
-  warning: "#9c2f2f",
-  unavailable: "#756f66",
-  softSignal: "#5f4786",
-  neutral: "#b7aea1",
+  ideal: "#20fc71",
+  acceptable: "#eeff00",
+  warning: "#fc0303",
 };
 
 function setStatus(message, tone = "neutral") {
@@ -86,25 +83,28 @@ function clearOverlay() {
 }
 
 function statusToColor(status) {
-  const normalized = String(status ?? "").toLowerCase().replaceAll(" ", "");
+  const normalized = String(status ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(" ", "");
 
-  if (normalized === "ideal") return STATUS_COLORS.ideal;
-  if (normalized === "acceptable") return STATUS_COLORS.acceptable;
-  if (normalized === "warning") return STATUS_COLORS.warning;
-  if (normalized === "unavailable") return STATUS_COLORS.unavailable;
-  if (normalized === "softsignal") return STATUS_COLORS.softSignal;
+  if (normalized === "bom" || normalized === "ideal") return STATUS_COLORS.ideal;
+  if (normalized === "medio" || normalized === "aceitavel" || normalized === "acceptable" || normalized === "sinalsuave") return STATUS_COLORS.acceptable;
+  if (normalized === "ruim" || normalized === "warning") return STATUS_COLORS.warning;
+  if (normalized === "indisponivel") return STATUS_COLORS.warning;
 
-  return STATUS_COLORS.neutral;
+  return STATUS_COLORS.warning;
 }
 
 function getPostureOverlayPalette() {
   if (!state.postureAssessment) {
     return {
-      torso: STATUS_COLORS.neutral,
-      hip: STATUS_COLORS.neutral,
-      knee: STATUS_COLORS.neutral,
-      elbow: STATUS_COLORS.neutral,
-      neck: STATUS_COLORS.neutral,
+      torso: STATUS_COLORS.warning,
+      hip: STATUS_COLORS.warning,
+      knee: STATUS_COLORS.warning,
+      elbow: STATUS_COLORS.warning,
+      neck: STATUS_COLORS.warning,
     };
   }
 
@@ -117,6 +117,18 @@ function getPostureOverlayPalette() {
     elbow: statusToColor(angles.elbowAngle.status),
     neck: statusToColor(angles.neckAngle.status),
   };
+}
+
+function verdictToBadgeClass(verdict) {
+  const normalized = String(verdict ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(" ", "");
+
+  if (normalized === "bom") return "bom";
+  if (normalized === "medio" || normalized === "needsadjustment") return "medio";
+  return "ruim";
 }
 
 function resizeOverlay(imageElement) {
@@ -235,16 +247,13 @@ function renderOverlay() {
     if (!bodyKeypointNames.has(keypoint?.name)) continue;
     if ((keypoint?.score ?? 0) < 0.2) continue;
 
-    let color = STATUS_COLORS.neutral;
-    if (state.postureAssessment) {
-      if (keypoint.name === `${side}_shoulder` || keypoint.name === `${side}_hip`) {
-        color = palette.torso;
-      } else if (keypoint.name === `${side}_knee` || keypoint.name === `${side}_ankle`) {
-        color = palette.knee;
-      } else if (keypoint.name === `${side}_elbow` || keypoint.name === `${side}_wrist`) {
-        color = palette.elbow;
-      }
-    }
+    const color = keypoint.name === `${side}_shoulder` || keypoint.name === `${side}_hip`
+      ? palette.torso
+      : keypoint.name === `${side}_knee` || keypoint.name === `${side}_ankle`
+        ? palette.knee
+        : keypoint.name === `${side}_elbow` || keypoint.name === `${side}_wrist`
+          ? palette.elbow
+          : STATUS_COLORS.warning;
 
     context.fillStyle = color;
     context.beginPath();
@@ -289,7 +298,7 @@ function renderResults() {
 
   if (state.poseInferenceRunning) {
     resultsArea.classList.add("placeholder");
-    resultsArea.textContent = "Running pose inference...";
+    resultsArea.textContent = "Executando a inferência da pose...";
     return;
   }
 
@@ -301,13 +310,13 @@ function renderResults() {
 
   if (!state.poseResult) {
     resultsArea.classList.add("placeholder");
-    resultsArea.textContent = "Posture result will appear here.";
+    resultsArea.textContent = "O resultado da postura vai aparecer aqui.";
     return;
   }
 
   if (!state.postureAssessment) {
     resultsArea.classList.add("placeholder");
-    resultsArea.textContent = "Posture result will appear here.";
+    resultsArea.textContent = "O resultado da postura vai aparecer aqui.";
     return;
   }
 
@@ -316,7 +325,7 @@ function renderResults() {
 
   const verdict = document.createElement("div");
   verdict.className = "result-verdict";
-  verdict.dataset.verdict = state.postureAssessment.verdict.toLowerCase().replaceAll(" ", "-");
+  verdict.dataset.verdict = verdictToBadgeClass(state.postureAssessment.verdict);
   verdict.textContent = state.postureAssessment.verdict;
 
   const score = document.createElement("div");
@@ -335,11 +344,11 @@ function renderResults() {
   angleList.className = "angle-list";
 
   const angleEntries = [
-    ["Torso lean", state.postureAssessment.angles.torsoLean],
-    ["Hip angle", state.postureAssessment.angles.hipAngle],
-    ["Knee angle", state.postureAssessment.angles.kneeAngle],
-    ["Elbow angle", state.postureAssessment.angles.elbowAngle],
-    ["Neck angle", state.postureAssessment.angles.neckAngle],
+    ["Inclinação do tronco", state.postureAssessment.angles.torsoLean],
+    ["Ângulo do quadril", state.postureAssessment.angles.hipAngle],
+    ["Ângulo do joelho", state.postureAssessment.angles.kneeAngle],
+    ["Ângulo do cotovelo", state.postureAssessment.angles.elbowAngle],
+    ["Ângulo do pescoço", state.postureAssessment.angles.neckAngle],
   ];
 
   for (const [label, angle] of angleEntries) {
@@ -352,12 +361,16 @@ function renderResults() {
 
     const valueEl = document.createElement("span");
     valueEl.className = "angle-value";
-    valueEl.textContent = angle.value == null ? "Unavailable" : `${Math.round(angle.value)} deg`;
+    valueEl.textContent = angle.value == null ? "Indisponível" : `${Math.round(angle.value)} graus`;
 
     const statusEl = document.createElement("span");
     statusEl.className = "angle-status";
     statusEl.textContent = angle.status;
-    statusEl.dataset.status = angle.status.toLowerCase().replaceAll(" ", "-");
+    statusEl.dataset.status = angle.status
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replaceAll(" ", "-");
 
     row.append(labelEl, valueEl, statusEl);
     angleList.appendChild(row);
@@ -365,7 +378,7 @@ function renderResults() {
 
   const confidence = document.createElement("p");
   confidence.className = "result-confidence";
-  confidence.textContent = `Reliable angles: ${state.postureAssessment.reliablePrimaryCount}. Low-confidence angles: ${state.postureAssessment.lowConfidenceCount}.`;
+  confidence.textContent = `Ângulos confiáveis: ${state.postureAssessment.reliablePrimaryCount}. Ângulos com baixa confiança: ${state.postureAssessment.lowConfidenceCount}.`;
 
   card.append(verdict, score, message, suggestion, angleList, confidence);
 
@@ -385,7 +398,7 @@ function requestPoseInference(file = state.selectedFile) {
   state.poseInferenceError = null;
   state.poseResult = null;
 
-  showLoadingModal("Analyzing image...");
+  showLoadingModal("Analisando imagem...");
   renderResults();
 
   poseWorker.postMessage({
@@ -402,7 +415,7 @@ function handleWorkerMessage(event) {
     state.poseWorkerReady = true;
     state.poseWorkerError = null;
     hideLoadingModal();
-    setModelStatus("Pose worker ready.", "success");
+    setModelStatus("Modelo pronto.", "success");
 
     if (state.selectedFile) {
       requestPoseInference();
@@ -412,8 +425,8 @@ function handleWorkerMessage(event) {
 
   if (data.type === "error") {
     state.poseWorkerReady = false;
-    state.poseWorkerError = data.message ?? "Failed to initialize pose worker.";
-    setModelStatus(`Pose worker error: ${state.poseWorkerError}`, "error");
+    state.poseWorkerError = data.message ?? "Falha ao inicializar o worker de postura.";
+    setModelStatus(`Erro no worker de postura: ${state.poseWorkerError}`, "error");
     state.poseInferenceRunning = false;
     hideLoadingModal();
     renderResults();
@@ -437,7 +450,7 @@ function handleWorkerMessage(event) {
 
   if (data.type === "pose-error") {
     state.poseInferenceRunning = false;
-    state.poseInferenceError = data.message ?? "Pose inference failed.";
+    state.poseInferenceError = data.message ?? "Falha na inferência da pose.";
     state.poseResult = null;
     state.postureAssessment = null;
     hideLoadingModal();
@@ -458,14 +471,14 @@ function handleUploadChange(event) {
     state.poseResult = null;
     state.postureAssessment = null;
     hideLoadingModal();
-    setStatus("No image selected.", "neutral");
+    setStatus("Nenhuma imagem selecionada.", "neutral");
     renderResults();
     return;
   }
 
   if (!file.type.startsWith("image/")) {
     input.value = "";
-    setStatus("Please choose a valid image file.", "error");
+    setStatus("Escolha um arquivo de imagem válido.", "error");
     return;
   }
 
@@ -479,7 +492,7 @@ function handleUploadChange(event) {
   state.postureAssessment = null;
 
   renderPreview();
-  setStatus(`Selected: ${file.name}`, "success");
+  setStatus(`Selecionado: ${file.name}`, "success");
 
   if (state.poseWorkerReady) {
     requestPoseInference(file);
@@ -503,4 +516,4 @@ window.addEventListener("resize", () => {
 
 window.bikePostureAppState = state;
 
-console.info("Bike Posture app shell loaded.");
+console.info("Aplicativo Postura da Bike carregado.");

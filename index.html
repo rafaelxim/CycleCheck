@@ -1,44 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bike Posture</title>
+    <title>Postura da Bike</title>
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
     <main class="app">
       <section class="panel" aria-labelledby="upload-title">
-        <h1 id="upload-title">Upload</h1>
-        <p>Choose a cyclist image to analyze.</p>
+        <h1 id="upload-title">Enviar</h1>
+        <p>Escolha uma imagem do ciclista para analisar.</p>
         <p id="model-status" class="status" role="status" aria-live="polite"></p>
         <input
           id="cyclist-upload"
           type="file"
           accept="image/*"
-          aria-label="Upload cyclist image"
+          aria-label="Enviar imagem do ciclista"
         />
         <p id="upload-status" class="status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="panel" aria-labelledby="preview-title">
-        <h2 id="preview-title">Preview</h2>
+        <h2 id="preview-title">Pré-visualização</h2>
         <div id="preview-stage" class="preview-stage">
-          <div id="preview-area" class="placeholder" aria-live="polite">Image preview will appear here.</div>
+          <div id="preview-area" class="placeholder" aria-live="polite">A pré-visualização da imagem vai aparecer aqui.</div>
           <canvas id="pose-overlay" class="pose-overlay" aria-hidden="true"></canvas>
         </div>
       </section>
 
       <section class="panel" aria-labelledby="results-title">
-        <h2 id="results-title">Results</h2>
-        <div id="results-area" class="placeholder" aria-live="polite">Posture result will appear here.</div>
+        <h2 id="results-title">Resultado</h2>
+        <div id="results-area" class="placeholder" aria-live="polite">O resultado da postura vai aparecer aqui.</div>
       </section>
     </main>
 
     <div id="loading-modal" class="loading-modal" hidden>
       <div class="loading-modal__card" role="status" aria-live="assertive" aria-busy="true">
         <div class="loading-spinner" aria-hidden="true"></div>
-        <p id="loading-modal-message" class="loading-modal__message">Analyzing image...</p>
+        <p id="loading-modal-message" class="loading-modal__message">Analisando imagem...</p>
       </div>
     </div>
 

@@ -101,21 +101,21 @@ function measureAngle({
   if (value == null || confidence < 0.35) {
     return {
       value: null,
-      status: "Unavailable",
+      status: "Indisponível",
       confidence,
       score: 0,
       reliable: false,
     };
   }
 
-  let status = "Warning";
+  let status = "Ruim";
   let score = 30;
 
   if (value >= thresholds.ideal[0] && value <= thresholds.ideal[1]) {
-    status = "Ideal";
+    status = "Bom";
     score = 100;
   } else if (value >= thresholds.acceptable[0] && value <= thresholds.acceptable[1]) {
-    status = "Acceptable";
+    status = "Médio";
     score = 70;
   }
 
@@ -178,7 +178,7 @@ export function evaluateCyclistPosture(keypoints) {
   const neckAngleConfidence = averageConfidence([nose, shoulder, hip].filter(Boolean));
   const neckAngle = {
     value: neckAngleValue,
-    status: neckAngleValue == null || neckAngleConfidence < 0.35 ? "Unavailable" : "Soft signal",
+    status: neckAngleValue == null || neckAngleConfidence < 0.35 ? "Indisponível" : "Médio",
     confidence: neckAngleConfidence,
     score: neckAngleValue == null ? 0 : 50,
     reliable: neckAngleValue != null && neckAngleConfidence >= 0.35,
@@ -205,9 +205,11 @@ export function evaluateCyclistPosture(keypoints) {
 
   let verdict = "Uncertain";
   if (finalScore >= 85 && reliablePrimaryCount >= 3) {
-    verdict = "Good";
+    verdict = "Bom";
   } else if (finalScore >= 50 && reliablePrimaryCount >= 2) {
-    verdict = "Needs adjustment";
+    verdict = "Médio";
+  } else {
+    verdict = "Ruim";
   }
 
   return {
@@ -230,26 +232,25 @@ export function evaluateCyclistPosture(keypoints) {
 }
 
 function getVerdictMessage(verdict) {
-  if (verdict === "Good") {
-    return "This riding position looks balanced for a casual rider.";
+  if (verdict === "Bom") {
+    return "Esta posição parece equilibrada para um ciclista casual.";
   }
 
-  if (verdict === "Needs adjustment") {
-    return "This position is usable, but one or more angles are outside the comfortable range for a casual rider.";
+  if (verdict === "Médio") {
+    return "Esta posição é utilizável, mas um ou mais ângulos estão fora da faixa confortável para um ciclista casual.";
   }
 
-  return "The app could not read enough reliable keypoints to make a confident call.";
+  return "O aplicativo não conseguiu ler pontos-chave confiáveis o suficiente para fazer uma avaliação segura.";
 }
 
 function getVerdictSuggestion(verdict) {
-  if (verdict === "Good") {
-    return "You can keep riding as-is or make small comfort tweaks if needed.";
+  if (verdict === "Bom") {
+    return "Você pode continuar assim ou fazer pequenos ajustes de conforto, se quiser.";
   }
 
-  if (verdict === "Needs adjustment") {
-    return "Check torso lean, elbow bend, and knee position first.";
+  if (verdict === "Médio") {
+    return "Verifique primeiro a inclinação do tronco, a flexão do cotovelo e a posição do joelho.";
   }
 
-  return "Try a clearer side-view image with better visibility of the rider.";
+  return "Tente uma imagem lateral mais nítida, com melhor visibilidade do ciclista.";
 }
-

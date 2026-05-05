@@ -111,19 +111,19 @@ input[type="file"] {
   color: #3b342e;
 }
 
-.result-verdict[data-verdict="good"] {
+.result-verdict[data-verdict="bom"] {
   background: #e4f3e9;
   color: #1d6b3a;
 }
 
-.result-verdict[data-verdict="needs-adjustment"] {
+.result-verdict[data-verdict="medio"] {
   background: #f9eddc;
   color: #8a5b14;
 }
 
-.result-verdict[data-verdict="uncertain"] {
-  background: #efe9f8;
-  color: #5f4786;
+.result-verdict[data-verdict="ruim"] {
+  background: #fde5e5;
+  color: #9c2f2f;
 }
 
 .result-score {
@@ -151,7 +151,8 @@ input[type="file"] {
   align-items: center;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #f8f5f1;
+  background: #78736c;
+  color: white;
 }
 
 .angle-label,
@@ -165,7 +166,7 @@ input[type="file"] {
 }
 
 .angle-value {
-  color: #3b342e;
+  color: #fff;
 }
 
 .angle-status {
@@ -173,24 +174,20 @@ input[type="file"] {
   font-weight: 700;
 }
 
-.angle-status[data-status="ideal"] {
-  color: #1d6b3a;
+.angle-status[data-status="bom"] {
+  color: #20fc71;
 }
 
-.angle-status[data-status="acceptable"] {
-  color: #8a5b14;
+.angle-status[data-status="medio"] {
+  color: #eeff00;
 }
 
-.angle-status[data-status="warning"] {
-  color: #9c2f2f;
+.angle-status[data-status="ruim"] {
+  color: #fc0303;
 }
 
-.angle-status[data-status="unavailable"] {
+.angle-status[data-status="indisponivel"] {
   color: #756f66;
-}
-
-.angle-status[data-status="soft-signal"] {
-  color: #5f4786;
 }
 
 .loading-modal {
