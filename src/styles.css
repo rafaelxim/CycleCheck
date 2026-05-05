@@ -94,6 +94,105 @@ input[type="file"] {
   color: #1d6b3a;
 }
 
+.result-card {
+  display: grid;
+  gap: 12px;
+}
+
+.result-verdict {
+  display: inline-flex;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #eee8e1;
+  color: #3b342e;
+}
+
+.result-verdict[data-verdict="good"] {
+  background: #e4f3e9;
+  color: #1d6b3a;
+}
+
+.result-verdict[data-verdict="needs-adjustment"] {
+  background: #f9eddc;
+  color: #8a5b14;
+}
+
+.result-verdict[data-verdict="uncertain"] {
+  background: #efe9f8;
+  color: #5f4786;
+}
+
+.result-score {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.result-message,
+.result-suggestion,
+.result-confidence {
+  margin: 0;
+  color: #4f4b46;
+}
+
+.angle-list {
+  display: grid;
+  gap: 8px;
+}
+
+.angle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8f5f1;
+}
+
+.angle-label,
+.angle-value,
+.angle-status {
+  font-size: 0.92rem;
+}
+
+.angle-label {
+  font-weight: 600;
+}
+
+.angle-value {
+  color: #3b342e;
+}
+
+.angle-status {
+  justify-self: end;
+  font-weight: 700;
+}
+
+.angle-status[data-status="ideal"] {
+  color: #1d6b3a;
+}
+
+.angle-status[data-status="acceptable"] {
+  color: #8a5b14;
+}
+
+.angle-status[data-status="warning"] {
+  color: #9c2f2f;
+}
+
+.angle-status[data-status="unavailable"] {
+  color: #756f66;
+}
+
+.angle-status[data-status="soft-signal"] {
+  color: #5f4786;
+}
+
 .loading-modal {
   position: fixed;
   inset: 0;

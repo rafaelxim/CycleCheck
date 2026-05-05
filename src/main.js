@@ -1,3 +1,5 @@
+import { evaluateCyclistPosture } from "./lib/angle-scoring.js";
+
 document.title = "Bike Posture";
 
 const uploadInput = document.querySelector("#cyclist-upload");
@@ -24,6 +26,7 @@ const state = {
   poseWorkerReady: false,
   poseWorkerError: null,
   poseResult: null,
+  postureAssessment: null,
   poseInferenceRunning: false,
   poseInferenceError: null,
   activeInferenceRequestId: null,
@@ -217,11 +220,72 @@ function renderResults() {
     return;
   }
 
-  const summary = document.createElement("div");
-  summary.className = "result-summary";
-  summary.textContent = `Pose detected with ${state.poseResult.keypoints.length} keypoints.`;
+  if (!state.postureAssessment) {
+    resultsArea.classList.add("placeholder");
+    resultsArea.textContent = "Posture result will appear here.";
+    return;
+  }
+
+  const card = document.createElement("div");
+  card.className = "result-card";
+
+  const verdict = document.createElement("div");
+  verdict.className = "result-verdict";
+  verdict.dataset.verdict = state.postureAssessment.verdict.toLowerCase().replaceAll(" ", "-");
+  verdict.textContent = state.postureAssessment.verdict;
+
+  const score = document.createElement("div");
+  score.className = "result-score";
+  score.textContent = `${state.postureAssessment.score}/100`;
+
+  const message = document.createElement("p");
+  message.className = "result-message";
+  message.textContent = state.postureAssessment.message;
+
+  const suggestion = document.createElement("p");
+  suggestion.className = "result-suggestion";
+  suggestion.textContent = state.postureAssessment.suggestion;
+
+  const angleList = document.createElement("div");
+  angleList.className = "angle-list";
+
+  const angleEntries = [
+    ["Torso lean", state.postureAssessment.angles.torsoLean],
+    ["Hip angle", state.postureAssessment.angles.hipAngle],
+    ["Knee angle", state.postureAssessment.angles.kneeAngle],
+    ["Elbow angle", state.postureAssessment.angles.elbowAngle],
+    ["Neck angle", state.postureAssessment.angles.neckAngle],
+  ];
+
+  for (const [label, angle] of angleEntries) {
+    const row = document.createElement("div");
+    row.className = "angle-row";
+
+    const labelEl = document.createElement("span");
+    labelEl.className = "angle-label";
+    labelEl.textContent = label;
+
+    const valueEl = document.createElement("span");
+    valueEl.className = "angle-value";
+    valueEl.textContent = angle.value == null ? "Unavailable" : `${Math.round(angle.value)} deg`;
+
+    const statusEl = document.createElement("span");
+    statusEl.className = "angle-status";
+    statusEl.textContent = angle.status;
+    statusEl.dataset.status = angle.status.toLowerCase().replaceAll(" ", "-");
+
+    row.append(labelEl, valueEl, statusEl);
+    angleList.appendChild(row);
+  }
+
+  const confidence = document.createElement("p");
+  confidence.className = "result-confidence";
+  confidence.textContent = `Reliable angles: ${state.postureAssessment.reliablePrimaryCount}. Low-confidence angles: ${state.postureAssessment.lowConfidenceCount}.`;
+
+  card.append(verdict, score, message, suggestion, angleList, confidence);
+
   resultsArea.classList.remove("placeholder");
-  resultsArea.appendChild(summary);
+  resultsArea.appendChild(card);
 }
 
 function requestPoseInference(file = state.selectedFile) {
@@ -279,6 +343,7 @@ function handleWorkerMessage(event) {
     state.poseInferenceRunning = false;
     state.poseInferenceError = null;
     state.poseResult = data.result;
+    state.postureAssessment = evaluateCyclistPosture(data.result.keypoints);
     hideLoadingModal();
     renderOverlay();
     renderResults();
@@ -289,6 +354,7 @@ function handleWorkerMessage(event) {
     state.poseInferenceRunning = false;
     state.poseInferenceError = data.message ?? "Pose inference failed.";
     state.poseResult = null;
+    state.postureAssessment = null;
     hideLoadingModal();
     clearOverlay();
     renderResults();
@@ -305,6 +371,7 @@ function handleUploadChange(event) {
     renderPreview();
     state.poseInferenceError = null;
     state.poseResult = null;
+    state.postureAssessment = null;
     hideLoadingModal();
     setStatus("No image selected.", "neutral");
     renderResults();
@@ -324,6 +391,7 @@ function handleUploadChange(event) {
   state.objectUrl = objectUrl;
   state.poseInferenceError = null;
   state.poseResult = null;
+  state.postureAssessment = null;
 
   renderPreview();
   setStatus(`Selected: ${file.name}`, "success");
