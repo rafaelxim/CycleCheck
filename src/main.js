@@ -138,6 +138,20 @@ function renderOverlay() {
     ["right_hip", "right_knee"],
     ["right_knee", "right_ankle"],
   ];
+  const bodyKeypointNames = new Set([
+    "left_shoulder",
+    "right_shoulder",
+    "left_elbow",
+    "right_elbow",
+    "left_wrist",
+    "right_wrist",
+    "left_hip",
+    "right_hip",
+    "left_knee",
+    "right_knee",
+    "left_ankle",
+    "right_ankle",
+  ]);
 
   context.save();
   context.translate(offsetX, offsetY);
@@ -160,6 +174,7 @@ function renderOverlay() {
   }
 
   for (const keypoint of keypoints) {
+    if (!bodyKeypointNames.has(keypoint?.name)) continue;
     if ((keypoint?.score ?? 0) < 0.2) continue;
 
     context.beginPath();
