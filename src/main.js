@@ -1,6 +1,6 @@
-import * as tf from "@tensorflow/tfjs-core";
-import "@tensorflow/tfjs-backend-webgl";
 import * as poseDetection from "@tensorflow-models/pose-detection";
+import "@tensorflow/tfjs-backend-webgl";
+import * as tf from "@tensorflow/tfjs-core";
 
 document.title = "Bike Posture";
 
@@ -8,6 +8,7 @@ const uploadInput = document.querySelector("#cyclist-upload");
 const uploadStatus = document.querySelector("#upload-status");
 const modelStatus = document.querySelector("#model-status");
 const previewArea = document.querySelector("#preview-area");
+const resultsArea = document.querySelector("#results-area");
 
 const state = {
   selectedFile: null,
@@ -16,6 +17,9 @@ const state = {
   poseDetector: null,
   poseModelReady: false,
   poseModelError: null,
+  poseResult: null,
+  poseInferenceRunning: false,
+  poseInferenceError: null,
 };
 
 function setStatus(message, tone = "neutral") {
@@ -60,6 +64,85 @@ function renderPreview() {
   previewArea.appendChild(image);
 }
 
+function renderResults() {
+  if (!resultsArea) return;
+
+  resultsArea.innerHTML = "";
+
+  if (state.poseInferenceRunning) {
+    resultsArea.classList.add("placeholder");
+    resultsArea.textContent = "Running pose inference...";
+    return;
+  }
+
+  if (state.poseInferenceError) {
+    resultsArea.classList.add("placeholder");
+    resultsArea.textContent = state.poseInferenceError;
+    return;
+  }
+
+  if (!state.poseResult) {
+    resultsArea.classList.add("placeholder");
+    resultsArea.textContent = "Posture result will appear here.";
+    return;
+  }
+
+  const summary = document.createElement("div");
+  summary.className = "result-summary";
+  summary.textContent = `Pose detected with ${state.poseResult.keypoints.length} keypoints.`;
+  resultsArea.classList.remove("placeholder");
+  resultsArea.appendChild(summary);
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Unable to load the selected image."));
+    image.src = url;
+  });
+}
+
+async function runPoseInference() {
+  if (!state.poseDetector || !state.poseModelReady || !state.imageSource) {
+    return;
+  }
+
+  state.poseInferenceRunning = true;
+  state.poseInferenceError = null;
+  state.poseResult = null;
+  renderResults();
+
+  try {
+    const image = await loadImage(state.imageSource);
+    const poses = await state.poseDetector.estimatePoses(image);
+    const pose = poses[0] ?? null;
+
+    if (!pose) {
+      state.poseInferenceError = "No pose could be detected in the uploaded image.";
+      renderResults();
+      return;
+    }
+
+    state.poseResult = {
+      pose,
+      keypoints: pose.keypoints ?? [],
+      keypoints3D: pose.keypoints3D ?? null,
+      score: typeof pose.score === "number" ? pose.score : null,
+    };
+
+    debugger
+
+    renderResults();
+  } catch (error) {
+    state.poseInferenceError = error instanceof Error ? error.message : "Pose inference failed.";
+    renderResults();
+  } finally {
+    state.poseInferenceRunning = false;
+    renderResults();
+  }
+}
+
 async function loadPoseModel() {
   try {
     setModelStatus("Loading pose model...", "neutral");
@@ -77,6 +160,10 @@ async function loadPoseModel() {
 
     state.poseModelReady = true;
     setModelStatus("Pose model ready.", "success");
+
+    if (state.imageSource) {
+      await runPoseInference();
+    }
   } catch (error) {
     state.poseDetector = null;
     state.poseModelReady = false;
@@ -111,6 +198,14 @@ function handleUploadChange(event) {
 
   renderPreview();
   setStatus(`Selected: ${file.name}`, "success");
+
+  if (state.poseModelReady) {
+    void runPoseInference();
+  } else {
+    state.poseInferenceError = null;
+    state.poseResult = null;
+    renderResults();
+  }
 }
 
 if (uploadInput) {
@@ -118,6 +213,8 @@ if (uploadInput) {
 }
 
 loadPoseModel();
+
+renderResults();
 
 window.bikePostureAppState = state;
 
