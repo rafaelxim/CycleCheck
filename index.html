@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bike Posture</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="panel" aria-labelledby="upload-title">
+        <h1 id="upload-title">Upload</h1>
+        <p>Choose a cyclist image to analyze.</p>
+        <input type="file" accept="image/*" aria-label="Upload cyclist image" />
+      </section>
+
+      <section class="panel" aria-labelledby="preview-title">
+        <h2 id="preview-title">Preview</h2>
+        <div class="placeholder" aria-live="polite">Image preview will appear here.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="results-title">
+        <h2 id="results-title">Results</h2>
+        <div class="placeholder" aria-live="polite">Posture result will appear here.</div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
