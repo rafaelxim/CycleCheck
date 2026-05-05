@@ -33,6 +33,15 @@ const state = {
   nextInferenceRequestId: 1,
 };
 
+const STATUS_COLORS = {
+  ideal: "#1d6b3a",
+  acceptable: "#8a5b14",
+  warning: "#9c2f2f",
+  unavailable: "#756f66",
+  softSignal: "#5f4786",
+  neutral: "#b7aea1",
+};
+
 function setStatus(message, tone = "neutral") {
   if (!uploadStatus) return;
   uploadStatus.textContent = message;
@@ -74,6 +83,40 @@ function clearOverlay() {
   if (!context) return;
 
   context.clearRect(0, 0, poseOverlay.width, poseOverlay.height);
+}
+
+function statusToColor(status) {
+  const normalized = String(status ?? "").toLowerCase().replaceAll(" ", "");
+
+  if (normalized === "ideal") return STATUS_COLORS.ideal;
+  if (normalized === "acceptable") return STATUS_COLORS.acceptable;
+  if (normalized === "warning") return STATUS_COLORS.warning;
+  if (normalized === "unavailable") return STATUS_COLORS.unavailable;
+  if (normalized === "softsignal") return STATUS_COLORS.softSignal;
+
+  return STATUS_COLORS.neutral;
+}
+
+function getPostureOverlayPalette() {
+  if (!state.postureAssessment) {
+    return {
+      torso: STATUS_COLORS.neutral,
+      hip: STATUS_COLORS.neutral,
+      knee: STATUS_COLORS.neutral,
+      elbow: STATUS_COLORS.neutral,
+      neck: STATUS_COLORS.neutral,
+    };
+  }
+
+  const { angles } = state.postureAssessment;
+
+  return {
+    torso: statusToColor(angles.torsoLean.status),
+    hip: statusToColor(angles.hipAngle.status),
+    knee: statusToColor(angles.kneeAngle.status),
+    elbow: statusToColor(angles.elbowAngle.status),
+    neck: statusToColor(angles.neckAngle.status),
+  };
 }
 
 function resizeOverlay(imageElement) {
@@ -124,49 +167,64 @@ function renderOverlay() {
       .map((keypoint) => [keypoint.name, keypoint]),
   );
 
+  const palette = getPostureOverlayPalette();
+  const side = state.postureAssessment?.side ?? "left";
+  const sideKeypoints = {
+    shoulder: keypointMap.get(`${side}_shoulder`),
+    elbow: keypointMap.get(`${side}_elbow`),
+    wrist: keypointMap.get(`${side}_wrist`),
+    hip: keypointMap.get(`${side}_hip`),
+    knee: keypointMap.get(`${side}_knee`),
+    ankle: keypointMap.get(`${side}_ankle`),
+  };
+
   const connections = [
-    ["left_shoulder", "right_shoulder"],
-    ["left_shoulder", "left_elbow"],
-    ["left_elbow", "left_wrist"],
-    ["right_shoulder", "right_elbow"],
-    ["right_elbow", "right_wrist"],
-    ["left_shoulder", "left_hip"],
-    ["right_shoulder", "right_hip"],
-    ["left_hip", "right_hip"],
-    ["left_hip", "left_knee"],
-    ["left_knee", "left_ankle"],
-    ["right_hip", "right_knee"],
-    ["right_knee", "right_ankle"],
+    {
+      start: sideKeypoints.shoulder,
+      end: sideKeypoints.elbow,
+      color: palette.elbow,
+    },
+    {
+      start: sideKeypoints.elbow,
+      end: sideKeypoints.wrist,
+      color: palette.elbow,
+    },
+    {
+      start: sideKeypoints.shoulder,
+      end: sideKeypoints.hip,
+      color: palette.torso,
+    },
+    {
+      start: sideKeypoints.hip,
+      end: sideKeypoints.knee,
+      color: palette.knee,
+    },
+    {
+      start: sideKeypoints.knee,
+      end: sideKeypoints.ankle,
+      color: palette.knee,
+    },
   ];
   const bodyKeypointNames = new Set([
-    "left_shoulder",
-    "right_shoulder",
-    "left_elbow",
-    "right_elbow",
-    "left_wrist",
-    "right_wrist",
-    "left_hip",
-    "right_hip",
-    "left_knee",
-    "right_knee",
-    "left_ankle",
-    "right_ankle",
+    `${side}_shoulder`,
+    `${side}_elbow`,
+    `${side}_wrist`,
+    `${side}_hip`,
+    `${side}_knee`,
+    `${side}_ankle`,
   ]);
 
   context.save();
   context.translate(offsetX, offsetY);
   context.lineWidth = 3;
-  context.strokeStyle = "#c0392b";
-  context.fillStyle = "#c0392b";
+  context.lineCap = "round";
 
-  for (const [startName, endName] of connections) {
-    const start = keypointMap.get(startName);
-    const end = keypointMap.get(endName);
-
+  for (const { start, end, color } of connections) {
     if (!start || !end || (start.score ?? 0) < 0.2 || (end.score ?? 0) < 0.2) {
       continue;
     }
 
+    context.strokeStyle = color;
     context.beginPath();
     context.moveTo(start.x * scaleX, start.y * scaleY);
     context.lineTo(end.x * scaleX, end.y * scaleY);
@@ -177,6 +235,18 @@ function renderOverlay() {
     if (!bodyKeypointNames.has(keypoint?.name)) continue;
     if ((keypoint?.score ?? 0) < 0.2) continue;
 
+    let color = STATUS_COLORS.neutral;
+    if (state.postureAssessment) {
+      if (keypoint.name === `${side}_shoulder` || keypoint.name === `${side}_hip`) {
+        color = palette.torso;
+      } else if (keypoint.name === `${side}_knee` || keypoint.name === `${side}_ankle`) {
+        color = palette.knee;
+      } else if (keypoint.name === `${side}_elbow` || keypoint.name === `${side}_wrist`) {
+        color = palette.elbow;
+      }
+    }
+
+    context.fillStyle = color;
     context.beginPath();
     context.arc(keypoint.x * scaleX, keypoint.y * scaleY, 5, 0, Math.PI * 2);
     context.fill();
