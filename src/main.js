@@ -1,7 +1,3 @@
-import * as poseDetection from "@tensorflow-models/pose-detection";
-import "@tensorflow/tfjs-backend-webgl";
-import * as tf from "@tensorflow/tfjs-core";
-
 document.title = "Bike Posture";
 
 const uploadInput = document.querySelector("#cyclist-upload");
@@ -11,17 +7,27 @@ const previewArea = document.querySelector("#preview-area");
 const previewStage = document.querySelector("#preview-stage");
 const poseOverlay = document.querySelector("#pose-overlay");
 const resultsArea = document.querySelector("#results-area");
+const loadingModal = document.querySelector("#loading-modal");
+const loadingModalMessage = document.querySelector("#loading-modal-message");
+
+const poseWorker = new Worker(new URL("./workers/pose.worker.js", import.meta.url), {
+  type: "module",
+});
+
+setModelStatus("Loading pose worker...", "neutral");
+showLoadingModal("Loading pose worker...");
 
 const state = {
   selectedFile: null,
   imageSource: null,
   objectUrl: null,
-  poseDetector: null,
-  poseModelReady: false,
-  poseModelError: null,
+  poseWorkerReady: false,
+  poseWorkerError: null,
   poseResult: null,
   poseInferenceRunning: false,
   poseInferenceError: null,
+  activeInferenceRequestId: null,
+  nextInferenceRequestId: 1,
 };
 
 function setStatus(message, tone = "neutral") {
@@ -36,6 +42,17 @@ function setModelStatus(message, tone = "neutral") {
   modelStatus.dataset.tone = tone;
 }
 
+function showLoadingModal(message) {
+  if (!loadingModal || !loadingModalMessage) return;
+  loadingModalMessage.textContent = message;
+  loadingModal.hidden = false;
+}
+
+function hideLoadingModal() {
+  if (!loadingModal) return;
+  loadingModal.hidden = true;
+}
+
 function clearImageSource() {
   if (state.objectUrl) {
     URL.revokeObjectURL(state.objectUrl);
@@ -44,6 +61,7 @@ function clearImageSource() {
   state.selectedFile = null;
   state.imageSource = null;
   state.objectUrl = null;
+  state.activeInferenceRequestId = null;
 }
 
 function clearOverlay() {
@@ -170,6 +188,7 @@ function renderPreview() {
 
   previewArea.classList.remove("placeholder");
   previewArea.appendChild(image);
+
   if (image.complete) {
     renderOverlay();
   }
@@ -205,81 +224,74 @@ function renderResults() {
   resultsArea.appendChild(summary);
 }
 
-function loadImage(url) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Unable to load the selected image."));
-    image.src = url;
-  });
-}
-
-async function runPoseInference() {
-  if (!state.poseDetector || !state.poseModelReady || !state.imageSource) {
+function requestPoseInference(file = state.selectedFile) {
+  if (!file || !state.poseWorkerReady) {
     return;
   }
 
+  const requestId = state.nextInferenceRequestId++;
+
+  state.activeInferenceRequestId = requestId;
   state.poseInferenceRunning = true;
   state.poseInferenceError = null;
   state.poseResult = null;
+
+  showLoadingModal("Analyzing image...");
   renderResults();
 
-  try {
-    const image = await loadImage(state.imageSource);
-    const poses = await state.poseDetector.estimatePoses(image);
-    const pose = poses[0] ?? null;
-
-    if (!pose) {
-      state.poseInferenceError = "No pose could be detected in the uploaded image.";
-      renderResults();
-      return;
-    }
-
-    state.poseResult = {
-      pose,
-      keypoints: pose.keypoints ?? [],
-      keypoints3D: pose.keypoints3D ?? null,
-      score: typeof pose.score === "number" ? pose.score : null,
-    };
-
-    renderOverlay();
-    renderResults();
-  } catch (error) {
-    state.poseInferenceError = error instanceof Error ? error.message : "Pose inference failed.";
-    clearOverlay();
-    renderResults();
-  } finally {
-    state.poseInferenceRunning = false;
-    renderResults();
-  }
+  poseWorker.postMessage({
+    type: "infer",
+    requestId,
+    file,
+  });
 }
 
-async function loadPoseModel() {
-  try {
-    setModelStatus("Loading pose model...", "neutral");
-    state.poseModelError = null;
+function handleWorkerMessage(event) {
+  const data = event.data ?? {};
 
-    await tf.setBackend("webgl");
-    await tf.ready();
+  if (data.type === "ready") {
+    state.poseWorkerReady = true;
+    state.poseWorkerError = null;
+    hideLoadingModal();
+    setModelStatus("Pose worker ready.", "success");
 
-    state.poseDetector = await poseDetection.createDetector(
-      poseDetection.SupportedModels.MoveNet,
-      {
-        modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
-      },
-    );
-
-    state.poseModelReady = true;
-    setModelStatus("Pose model ready.", "success");
-
-    if (state.imageSource) {
-      await runPoseInference();
+    if (state.selectedFile) {
+      requestPoseInference();
     }
-  } catch (error) {
-    state.poseDetector = null;
-    state.poseModelReady = false;
-    state.poseModelError = error instanceof Error ? error.message : "Failed to load pose model.";
-    setModelStatus(`Pose model error: ${state.poseModelError}`, "error");
+    return;
+  }
+
+  if (data.type === "error") {
+    state.poseWorkerReady = false;
+    state.poseWorkerError = data.message ?? "Failed to initialize pose worker.";
+    setModelStatus(`Pose worker error: ${state.poseWorkerError}`, "error");
+    state.poseInferenceRunning = false;
+    hideLoadingModal();
+    renderResults();
+    return;
+  }
+
+  if (data.requestId !== state.activeInferenceRequestId) {
+    return;
+  }
+
+  if (data.type === "pose-result") {
+    state.poseInferenceRunning = false;
+    state.poseInferenceError = null;
+    state.poseResult = data.result;
+    hideLoadingModal();
+    renderOverlay();
+    renderResults();
+    return;
+  }
+
+  if (data.type === "pose-error") {
+    state.poseInferenceRunning = false;
+    state.poseInferenceError = data.message ?? "Pose inference failed.";
+    state.poseResult = null;
+    hideLoadingModal();
+    clearOverlay();
+    renderResults();
   }
 }
 
@@ -291,7 +303,11 @@ function handleUploadChange(event) {
 
   if (!file) {
     renderPreview();
+    state.poseInferenceError = null;
+    state.poseResult = null;
+    hideLoadingModal();
     setStatus("No image selected.", "neutral");
+    renderResults();
     return;
   }
 
@@ -306,24 +322,25 @@ function handleUploadChange(event) {
   state.selectedFile = file;
   state.imageSource = objectUrl;
   state.objectUrl = objectUrl;
+  state.poseInferenceError = null;
+  state.poseResult = null;
 
   renderPreview();
   setStatus(`Selected: ${file.name}`, "success");
 
-  if (state.poseModelReady) {
-    void runPoseInference();
+  if (state.poseWorkerReady) {
+    requestPoseInference(file);
   } else {
-    state.poseInferenceError = null;
-    state.poseResult = null;
     renderResults();
   }
 }
 
+poseWorker.addEventListener("message", handleWorkerMessage);
+poseWorker.postMessage({ type: "init" });
+
 if (uploadInput) {
   uploadInput.addEventListener("change", handleUploadChange);
 }
-
-loadPoseModel();
 
 renderResults();
 

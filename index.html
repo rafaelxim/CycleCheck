@@ -35,6 +35,13 @@
       </section>
     </main>
 
+    <div id="loading-modal" class="loading-modal" hidden>
+      <div class="loading-modal__card" role="status" aria-live="assertive" aria-busy="true">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p id="loading-modal-message" class="loading-modal__message">Analyzing image...</p>
+      </div>
+    </div>
+
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
