@@ -12,6 +12,55 @@
         <h1 id="upload-title">Enviar</h1>
         <p>Escolha uma imagem do ciclista para analisar.</p>
         <p id="model-status" class="status" role="status" aria-live="polite"></p>
+        <div class="sample-gallery-section">
+          <h2 id="sample-gallery-title" class="sample-gallery-title">Exemplos de angulo</h2>
+          <div class="sample-gallery" aria-labelledby="sample-gallery-title">
+          <figure class="sample-card sample-card--ok">
+            <img
+              src="./src/assets/samples/cyclist_ok1.png"
+              alt="Exemplo correto de angulo de imagem"
+            />
+            <span class="sample-badge sample-badge--ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M9.2 16.3 4.9 12l-1.7 1.7 6 6 11-11-1.7-1.7z" />
+              </svg>
+            </span>
+          </figure>
+          <figure class="sample-card sample-card--ok">
+            <img
+              src="./src/assets/samples/cyclist_ok2.JPG"
+              alt="Segundo exemplo correto de angulo de imagem"
+            />
+            <span class="sample-badge sample-badge--ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M9.2 16.3 4.9 12l-1.7 1.7 6 6 11-11-1.7-1.7z" />
+              </svg>
+            </span>
+          </figure>
+          <figure class="sample-card sample-card--ok">
+            <img
+              src="./src/assets/samples/cyclist_ok3.jpg"
+              alt="Terceiro exemplo correto de angulo de imagem"
+            />
+            <span class="sample-badge sample-badge--ok" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M9.2 16.3 4.9 12l-1.7 1.7 6 6 11-11-1.7-1.7z" />
+              </svg>
+            </span>
+          </figure>
+          <figure class="sample-card sample-card--wrong">
+            <img
+              src="./src/assets/samples/cyclist_fail.png"
+              alt="Exemplo incorreto de angulo de imagem"
+            />
+            <span class="sample-badge sample-badge--wrong" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                <path d="M6.2 5 5 6.2 10.8 12 5 17.8 6.2 19 12 13.2 17.8 19 19 17.8 13.2 12 19 6.2 17.8 5 12 10.8z" />
+              </svg>
+            </span>
+          </figure>
+          </div>
+        </div>
         <input
           id="cyclist-upload"
           type="file"
