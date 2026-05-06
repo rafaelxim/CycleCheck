@@ -16,10 +16,8 @@ O app permite enviar uma imagem lateral do ciclista, executa a detecção de pos
 
 ### Exemplo
 
-```md
 ![Exemplo 1](./src/assets/sampleimg.png)
 ![Exemplo 2](./src/assets/sampleresults.png)
-```
 
 ### Stack
 
@@ -66,10 +64,8 @@ The app accepts a side-view cyclist image, runs pose detection in the browser wi
 
 ### Sample Images
 
-```md
 ![Example 1](./src/assets/sampleimg.png)
 ![Example 2](./src/assets/sampleresults.png)
-```
 
 ### Stack
 
