@@ -12,6 +12,30 @@
         <h1 id="upload-title">Enviar</h1>
         <p>Escolha uma imagem do ciclista para analisar.</p>
         <p id="model-status" class="status" role="status" aria-live="polite"></p>
+        <label
+          id="upload-dropzone"
+          class="upload-dropzone"
+          for="cyclist-upload"
+          tabindex="0"
+          aria-describedby="upload-dropzone-help"
+        >
+          <span class="upload-dropzone__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+              <path d="M12 3 6.5 8.5l1.4 1.4L11 6.8V16h2V6.8l3.1 3.1 1.4-1.4L12 3zm-7 16v2h14v-2H5z" />
+            </svg>
+          </span>
+          <span class="upload-dropzone__title">Arraste e solte a imagem aqui</span>
+          <span id="upload-dropzone-help" class="upload-dropzone__text">
+            ou clique para escolher um arquivo
+          </span>
+        </label>
+        <input
+          id="cyclist-upload"
+          class="upload-input"
+          type="file"
+          accept="image/*"
+          aria-label="Enviar imagem do ciclista"
+        />
         <div class="sample-gallery-section">
           <h2 id="sample-gallery-title" class="sample-gallery-title">Exemplos de angulo</h2>
           <div class="sample-gallery" aria-labelledby="sample-gallery-title">
@@ -61,12 +85,6 @@
           </figure>
           </div>
         </div>
-        <input
-          id="cyclist-upload"
-          type="file"
-          accept="image/*"
-          aria-label="Enviar imagem do ciclista"
-        />
         <p id="upload-status" class="status" role="status" aria-live="polite"></p>
       </section>
 

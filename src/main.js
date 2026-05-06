@@ -3,6 +3,7 @@ import { evaluateCyclistPosture } from "./lib/angle-scoring.js";
 document.title = "Postura da Bike";
 
 const uploadInput = document.querySelector("#cyclist-upload");
+const uploadDropzone = document.querySelector("#upload-dropzone");
 const uploadStatus = document.querySelector("#upload-status");
 const modelStatus = document.querySelector("#model-status");
 const previewArea = document.querySelector("#preview-area");
@@ -71,6 +72,12 @@ function clearImageSource() {
   state.imageSource = null;
   state.objectUrl = null;
   state.activeInferenceRequestId = null;
+}
+
+function setDropzoneActive(isActive) {
+  if (!uploadDropzone) return;
+
+  uploadDropzone.classList.toggle("is-dragover", isActive);
 }
 
 function clearOverlay() {
@@ -386,6 +393,47 @@ function renderResults() {
   resultsArea.appendChild(card);
 }
 
+function processSelectedFile(file, sourceInput = uploadInput) {
+  clearImageSource();
+
+  if (!file) {
+    renderPreview();
+    state.poseInferenceError = null;
+    state.poseResult = null;
+    state.postureAssessment = null;
+    hideLoadingModal();
+    setStatus("Nenhuma imagem selecionada.", "neutral");
+    renderResults();
+    return;
+  }
+
+  if (!file.type.startsWith("image/")) {
+    if (sourceInput) {
+      sourceInput.value = "";
+    }
+    setStatus("Escolha um arquivo de imagem válido.", "error");
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+
+  state.selectedFile = file;
+  state.imageSource = objectUrl;
+  state.objectUrl = objectUrl;
+  state.poseInferenceError = null;
+  state.poseResult = null;
+  state.postureAssessment = null;
+
+  renderPreview();
+  setStatus(`Selecionado: ${file.name}`, "success");
+
+  if (state.poseWorkerReady) {
+    requestPoseInference(file);
+  } else {
+    renderResults();
+  }
+}
+
 function requestPoseInference(file = state.selectedFile) {
   if (!file || !state.poseWorkerReady) {
     return;
@@ -462,42 +510,41 @@ function handleWorkerMessage(event) {
 function handleUploadChange(event) {
   const input = event.currentTarget;
   const file = input.files?.[0];
+  input.value = "";
+  processSelectedFile(file, input);
+}
 
-  clearImageSource();
+function handleDropzoneDragEnter(event) {
+  event.preventDefault();
+  setDropzoneActive(true);
+}
 
-  if (!file) {
-    renderPreview();
-    state.poseInferenceError = null;
-    state.poseResult = null;
-    state.postureAssessment = null;
-    hideLoadingModal();
-    setStatus("Nenhuma imagem selecionada.", "neutral");
-    renderResults();
-    return;
+function handleDropzoneDragOver(event) {
+  event.preventDefault();
+  setDropzoneActive(true);
+}
+
+function handleDropzoneDragLeave() {
+  setDropzoneActive(false);
+}
+
+function handleDropzoneDrop(event) {
+  event.preventDefault();
+  setDropzoneActive(false);
+
+  const file = event.dataTransfer?.files?.[0];
+
+  if (uploadInput) {
+    uploadInput.value = "";
   }
 
-  if (!file.type.startsWith("image/")) {
-    input.value = "";
-    setStatus("Escolha um arquivo de imagem válido.", "error");
-    return;
-  }
+  processSelectedFile(file, uploadInput);
+}
 
-  const objectUrl = URL.createObjectURL(file);
-
-  state.selectedFile = file;
-  state.imageSource = objectUrl;
-  state.objectUrl = objectUrl;
-  state.poseInferenceError = null;
-  state.poseResult = null;
-  state.postureAssessment = null;
-
-  renderPreview();
-  setStatus(`Selecionado: ${file.name}`, "success");
-
-  if (state.poseWorkerReady) {
-    requestPoseInference(file);
-  } else {
-    renderResults();
+function handleDropzoneKeyDown(event) {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    uploadInput?.click();
   }
 }
 
@@ -507,6 +554,22 @@ poseWorker.postMessage({ type: "init" });
 if (uploadInput) {
   uploadInput.addEventListener("change", handleUploadChange);
 }
+
+if (uploadDropzone) {
+  uploadDropzone.addEventListener("dragenter", handleDropzoneDragEnter);
+  uploadDropzone.addEventListener("dragover", handleDropzoneDragOver);
+  uploadDropzone.addEventListener("dragleave", handleDropzoneDragLeave);
+  uploadDropzone.addEventListener("drop", handleDropzoneDrop);
+  uploadDropzone.addEventListener("keydown", handleDropzoneKeyDown);
+}
+
+window.addEventListener("dragover", (event) => {
+  event.preventDefault();
+});
+
+window.addEventListener("drop", (event) => {
+  event.preventDefault();
+});
 
 renderResults();
 
