@@ -1,12 +1,12 @@
-import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
 
 const mediapipePoseShim = fileURLToPath(
   new URL("./src/shims/mediapipe-pose.js", import.meta.url),
 );
 
 export default defineConfig({
-  base: "/bikeposture/",
+  base: "/CycleCheck/",
   resolve: {
     alias: {
       "@mediapipe/pose": mediapipePoseShim,
