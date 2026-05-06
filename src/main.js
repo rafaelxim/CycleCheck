@@ -160,6 +160,51 @@ function resizeOverlay(imageElement) {
   return { drawWidth, drawHeight, offsetX, offsetY, naturalWidth, naturalHeight };
 }
 
+function getAngleLabelText(value) {
+  return value == null ? "—" : `${Math.round(value)}°`;
+}
+
+function drawAngleTag(context, x, y, value, color) {
+  const text = getAngleLabelText(value);
+  const paddingX = 10;
+  const paddingY = 7;
+  const radius = 10;
+  const fontSize = 12;
+
+  context.save();
+  context.font = `700 ${fontSize}px Arial, sans-serif`;
+  const metrics = context.measureText(text);
+  const textWidth = metrics.width;
+  const boxWidth = textWidth + paddingX * 2;
+  const boxHeight = fontSize + paddingY * 2 + 2;
+
+  context.fillStyle = "rgba(17, 15, 13, 0.72)";
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+
+  const left = Math.round(x);
+  const top = Math.round(y);
+
+  context.beginPath();
+  context.moveTo(left + radius, top);
+  context.lineTo(left + boxWidth - radius, top);
+  context.quadraticCurveTo(left + boxWidth, top, left + boxWidth, top + radius);
+  context.lineTo(left + boxWidth, top + boxHeight - radius);
+  context.quadraticCurveTo(left + boxWidth, top + boxHeight, left + boxWidth - radius, top + boxHeight);
+  context.lineTo(left + radius, top + boxHeight);
+  context.quadraticCurveTo(left, top + boxHeight, left, top + boxHeight - radius);
+  context.lineTo(left, top + radius);
+  context.quadraticCurveTo(left, top, left + radius, top);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "#ffffff";
+  context.textBaseline = "middle";
+  context.fillText(text, left + paddingX, top + boxHeight / 2);
+  context.restore();
+}
+
 function renderOverlay() {
   if (!poseOverlay || !previewArea) return;
 
@@ -196,6 +241,8 @@ function renderOverlay() {
     knee: keypointMap.get(`${side}_knee`),
     ankle: keypointMap.get(`${side}_ankle`),
   };
+  const angles = state.postureAssessment?.angles ?? {};
+  const direction = side === "left" ? 1 : -1;
 
   const connections = [
     {
@@ -266,6 +313,52 @@ function renderOverlay() {
     context.beginPath();
     context.arc(keypoint.x * scaleX, keypoint.y * scaleY, 5, 0, Math.PI * 2);
     context.fill();
+  }
+
+  const labelPoints = [
+    {
+      value: angles.torsoLean?.value,
+      anchor: sideKeypoints.shoulder && sideKeypoints.hip
+        ? {
+            x: ((sideKeypoints.shoulder.x + sideKeypoints.hip.x) / 2) * scaleX,
+            y: ((sideKeypoints.shoulder.y + sideKeypoints.hip.y) / 2) * scaleY,
+          }
+        : null,
+      offset: { x: 16 * direction, y: -34 },
+      color: palette.torso,
+    },
+    {
+      value: angles.hipAngle?.value,
+      anchor: sideKeypoints.hip,
+      offset: { x: 18 * direction, y: -10 },
+      color: palette.hip,
+    },
+    {
+      value: angles.kneeAngle?.value,
+      anchor: sideKeypoints.knee,
+      offset: { x: 18 * direction, y: 6 },
+      color: palette.knee,
+    },
+    {
+      value: angles.elbowAngle?.value,
+      anchor: sideKeypoints.elbow,
+      offset: { x: 18 * direction, y: -30 },
+      color: palette.elbow,
+    },
+    {
+      value: angles.neckAngle?.value,
+      anchor: sideKeypoints.shoulder,
+      offset: { x: 18 * direction, y: -46 },
+      color: palette.neck,
+    },
+  ];
+
+  for (const item of labelPoints) {
+    if (!item.anchor) continue;
+
+    const labelX = item.anchor.x * scaleX + item.offset.x;
+    const labelY = item.anchor.y * scaleY + item.offset.y;
+    drawAngleTag(context, labelX, labelY, item.value, item.color);
   }
 
   context.restore();
