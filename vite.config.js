@@ -6,6 +6,7 @@ const mediapipePoseShim = fileURLToPath(
 );
 
 export default defineConfig({
+  base: "/bikeposture/",
   resolve: {
     alias: {
       "@mediapipe/pose": mediapipePoseShim,
